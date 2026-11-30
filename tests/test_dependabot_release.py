@@ -294,19 +294,30 @@ def _workflow(name):
     return data, data.get("on", data.get(True))  # PyYAML reads the "on" key as True
 
 
-def test_the_workflow_starts_the_checks_of_its_pull_request():
+def test_the_pull_request_is_the_apps_so_its_checks_start_by_themselves():
+    """Decision 220: a pull request from github-actions[bot] waits for someone to approve its
+    checks; one written with the App's token starts them like any other."""
     data, on = _workflow("dependabot-release.yml")
     assert on["push"] == {"branches": ["main"]}
     text = (ROOT_DIR / ".github" / "workflows" / "dependabot-release.yml").read_text()
+    steps = data["jobs"]["release"]["steps"]
     assert all(
-        re.fullmatch(r"[^@]+@[0-9a-f]{40}", step["uses"])
-        for step in data["jobs"]["release"]["steps"]
-        if "uses" in step
+        re.fullmatch(r"[^@]+@[0-9a-f]{40}", step["uses"]) for step in steps if "uses" in step
     )
-    started = re.search(r"for workflow in ([^;]+); do", text)[1].split()
-    assert started == ["ci.yml", "image-age.yml", "lint.yml"]
-    for name in started:
-        assert "workflow_dispatch" in _workflow(name)[1], f"{name} can be started on the branch"
+    assert "write" not in data["permissions"].values(), "the GITHUB_TOKEN only reads"
+    app = steps[0]
+    assert app["uses"].startswith("actions/create-github-app-token@")
+    assert app["with"]["client-id"] == "${{ vars.RELEASE_APP_CLIENT_ID }}"
+    assert app["with"]["private-key"] == "${{ secrets.RELEASE_APP_PRIVATE_KEY }}"
+    token = "${{ steps." + app["id"] + ".outputs.token }}"
+    checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
+    assert checkout["with"]["token"] == token, "the push is the App's"
+    pull_request = next(step for step in steps if step.get("name") == "Its pull request")
+    assert pull_request["env"]["GH_TOKEN"] == token, "the pull request is the App's"
+    assert "gh workflow run" not in text, "nothing to start by hand"
+    assert "pull_request" in _workflow("ci.yml")[1]
+    assert "pull_request" in _workflow("image-age.yml")[1]
+    assert "push" in _workflow("lint.yml")[1]
     start = data["env"]["START"]
     assert start.startswith("v") and start[1:] in {
         version.version for version in releases.read_releases(ROOT_DIR / "releases.yaml")
