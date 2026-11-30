@@ -4,7 +4,6 @@ repository with the project's own pyproject.toml, READMEs and releases.yaml, mer
 into it the way GitHub does, and read what the script writes with the project's own reader of
 releases.yaml (the one What's new and CI use)."""
 
-import datetime
 import importlib.util
 import re
 import shutil
@@ -24,7 +23,9 @@ _SPEC = importlib.util.spec_from_file_location(
 release = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(release)
 
-DAY = datetime.date(2026, 11, 25)
+# The day of the version the tests write: that of the newest version in the project's
+# releases.yaml, never before it (a fixed day broke once a real version got a later one).
+DAY = releases.read_releases(ROOT_DIR / "releases.yaml")[0].date
 GROUP = "Bump the python-menores group across 1 directory with 3 updates"
 GROUP_BODY = """Bumps the python-menores group with 3 updates in the / directory:
 
