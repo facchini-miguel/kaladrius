@@ -11,10 +11,12 @@
 # commit to it. A pull request closed without merging does not come back for the same Dependabot
 # pull requests (the marker at the end of its body).
 #
-# A push or a pull request made with the GITHUB_TOKEN starts no workflow, so this one starts the
-# checks the ruleset requires (CI, Image age) and the lint on the branch, by workflow_dispatch;
-# their runs count for the pull request, which has the same commit. Needs "Allow GitHub Actions to
-# create and approve pull requests" (Settings > Actions > General).
+# The branch and its pull request are written with a token of the repository's own GitHub App
+# (decision 220), not the GITHUB_TOKEN: a pull request from github-actions[bot] gets its checks
+# only after someone with write access approves them, while one from the App starts them by
+# itself, like any other (CI and Image age on the pull request, Lint on the push). The App needs
+# Contents and Pull requests (read and write) on this repository; its client ID is the
+# RELEASE_APP_CLIENT_ID variable and its private key the RELEASE_APP_PRIVATE_KEY secret.
 name: Dependabot release
 
 on:
@@ -22,10 +24,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# The GITHUB_TOKEN only reads (the merged Dependabot pull requests); the App's token writes.
 permissions:
-  contents: write       # the versao-bibliotecas branch
-  pull-requests: write  # its pull request
-  actions: write        # its checks, started by workflow_dispatch
+  contents: read
+  pull-requests: read
 
 concurrency:
   group: versao-bibliotecas
@@ -41,9 +43,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: The App's token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0  # the history since START, and its tag
+          token: ${{ steps.app.outputs.token }}
           # This job pushes its branch: the exception to decision 132.
           persist-credentials: true
       - name: The next version, when Dependabot brought something
@@ -52,7 +63,8 @@ jobs:
         run: python3 .github/dependabot_release.py "$START" "$RUNNER_TEMP/release"
       - name: Its pull request
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}
         run: |
           out="$RUNNER_TEMP/release"
           [ -f "$out/body.md" ] || exit 0
@@ -65,8 +77,9 @@ jobs:
             exit 0
           fi
           number="$(pulls open '.[0].number // empty')"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          id="$(gh api "/users/${APP}[bot]" --jq .id)"
+          git config user.name "${APP}[bot]"
+          git config user.email "$id+${APP}[bot]@users.noreply.github.com"
           git switch -q -c "$BRANCH"
           git commit -qam "$title"
           if [ -n "$number" ] && git fetch -q origin "$BRANCH" \
@@ -82,6 +95,3 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -f head="$BRANCH" -f base=main \
               -F body=@"$out/body.md" --jq .html_url
           fi
-          for workflow in ci.yml image-age.yml lint.yml; do
-            gh workflow run "$workflow" --ref "$BRANCH"
-          done
