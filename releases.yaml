@@ -4,6 +4,32 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.5
+  date: 2026-11-30
+  title:
+    pt-br: Bibliotecas atualizadas
+    en: Libraries updated
+    es: Bibliotecas actualizadas
+  items:
+    - kind: improvement
+      module: System
+      audience: [staff]
+      source: dependabot
+      pr: 120
+      text:
+        pt-br: >
+          Bibliotecas do sistema atualizadas: django-axes 9.0.0 → 9.1.0, faker 40.54.0 → 40.63.0,
+          pydantic 2.14.3 → 2.14.4, pydantic-core 2.50.4 → 2.50.5, pyotp 2.12.0 → 2.12.1, pyyaml
+          6.0.3 → 6.0.4. Nada muda para quem usa o sistema.
+        en: >
+          System libraries updated: django-axes 9.0.0 → 9.1.0, faker 40.54.0 → 40.63.0, pydantic
+          2.14.3 → 2.14.4, pydantic-core 2.50.4 → 2.50.5, pyotp 2.12.0 → 2.12.1, pyyaml 6.0.3 →
+          6.0.4. Nothing changes for users.
+        es: >
+          Bibliotecas del sistema actualizadas: django-axes 9.0.0 → 9.1.0, faker 40.54.0 → 40.63.0,
+          pydantic 2.14.3 → 2.14.4, pydantic-core 2.50.4 → 2.50.5, pyotp 2.12.0 → 2.12.1, pyyaml
+          6.0.3 → 6.0.4. Nada cambia para quien usa el sistema.
+
 - version: 0.72.4
   date: 2026-11-25
   title:
