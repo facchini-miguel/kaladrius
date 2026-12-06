@@ -4,7 +4,7 @@ sidebar_position: 4
 
 # Reference production
 
-Published at **https://kaladrius.facchini.eti.br** (IPv4 and IPv6), also at https://kaladrius.duckdns.org. The documentation site is at **https://kaladrius-docs.facchini.eti.br**, also at https://docs.kaladrius.duckdns.org. Since 2026-11-09 both run on the owner's VPS, managed with [Dokploy](https://dokploy.com) (decision 208); before that, on a Google Cloud free-tier VM with IPv6 only.
+Published at **https://kaladrius.facchini.eti.br** (IPv4 and IPv6). The documentation site is at **https://kaladrius-docs.facchini.eti.br**. Since 2026-11-09 both run on the owner's VPS, managed with [Dokploy](https://dokploy.com) (decision 208); before that, on a Google Cloud free-tier VM with IPv6 only, where the DuckDNS names came from; they were retired in decision 221.
 
 - **DNS:** at Registro.br, `kaladrius` and `kaladrius-docs` have an `A` record (`179.66.139.4`) and an `AAAA` record (`2a02:4780:95:91b7::1`). Registro.br refuses a CNAME and an A/AAAA with the same name in one save: to turn a CNAME into A/AAAA, save the removal first, then the new records. `kaladrius.duckdns.org` points to the same two addresses (`https://www.duckdns.org/update?domains=kaladrius&token=<token>&ip=<ipv4>&ipv6=<ipv6>`; the token is `DUCKDNS_TOKEN` in the server `.env`), and DuckDNS answers any `*.kaladrius.duckdns.org` with them.
 - **Names:** the server accepts every name. `SITE_HOSTNAME`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` and `DOCS_HOSTNAME` are comma lists, and Traefik gets one certificate per name, each with its own router, so a name whose DNS is not ready does not hold back the others.
