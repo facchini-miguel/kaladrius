@@ -4,6 +4,50 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.6
+  date: 2026-12-06
+  title:
+    pt-br: Bibliotecas atualizadas
+    en: Libraries updated
+    es: Bibliotecas actualizadas
+  items:
+    - kind: improvement
+      module: Documentation
+      audience: [staff]
+      source: dependabot
+      pr: 126
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: caddy. O conteúdo não muda.
+        en: >
+          Documentation site libraries updated: caddy. Its content does not change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: caddy. El contenido no cambia.
+    - kind: improvement
+      module: Documentation
+      audience: [staff]
+      source: dependabot
+      pr: 125
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: node. O conteúdo não muda.
+        en: >
+          Documentation site libraries updated: node. Its content does not change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: node. El contenido no cambia.
+    - kind: improvement
+      module: System
+      audience: [staff]
+      source: dependabot
+      pr: 124
+      text:
+        pt-br: >
+          Bibliotecas do sistema atualizadas. Nada muda para quem usa o sistema.
+        en: >
+          System libraries updated. Nothing changes for users.
+        es: >
+          Bibliotecas del sistema actualizadas. Nada cambia para quien usa el sistema.
+
 - version: 0.72.5
   date: 2026-11-30
   title:
