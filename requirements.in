@@ -10,8 +10,8 @@ whitenoise==6.12.0
 PyYAML==6.0.4
 django-axes==9.1.0
 Faker==40.63.0
-Markdown==3.11.3
-pyotp==2.12.1
+Markdown==3.11.4
+pyotp==2.12.2
 segno==1.6.6
 python-stdnum==2.2
 # Time zones of the clinics' countries (zoneinfo): pinned, since Faker 40 no longer brings
