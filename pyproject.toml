@@ -1,6 +1,6 @@
 [project]
 name = "kaladrius"
-version = "0.72.7"
+version = "0.72.8"
 description = "Clinic management system"
 requires-python = ">=3.14"
 license = { file = "LICENSE" }
