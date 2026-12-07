@@ -4,6 +4,71 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.7
+  date: 2026-12-06
+  title:
+    pt-br: Bibliotecas atualizadas
+    en: Libraries updated
+    es: Bibliotecas actualizadas
+  items:
+    - kind: security
+      module: Documentation
+      audience: [staff]
+      source: dependabot
+      pr: 130
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: cross-spawn 7.0.6 → 7.1.2. O conteúdo não
+          muda.
+        en: >
+          Documentation site libraries updated: cross-spawn 7.0.6 → 7.1.2. Its content does not
+          change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: cross-spawn 7.0.6 → 7.1.2. El
+          contenido no cambia.
+    - kind: improvement
+      module: Documentation
+      audience: [staff]
+      source: dependabot
+      pr: 131
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: terser 5.51.2 → 5.51.4. O conteúdo não
+          muda.
+        en: >
+          Documentation site libraries updated: terser 5.51.2 → 5.51.4. Its content does not change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: terser 5.51.2 → 5.51.4. El contenido
+          no cambia.
+    - kind: improvement
+      module: Documentation
+      audience: [staff]
+      source: dependabot
+      pr: 132
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: ws 8.22.0 → 8.23.1. O conteúdo não muda.
+        en: >
+          Documentation site libraries updated: ws 8.22.0 → 8.23.1. Its content does not change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: ws 8.22.0 → 8.23.1. El contenido no
+          cambia.
+    - kind: improvement
+      module: Documentation
+      audience: [staff]
+      source: dependabot
+      pr: 134
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: http-proxy-middleware 2.0.11 → 2.0.12. O
+          conteúdo não muda.
+        en: >
+          Documentation site libraries updated: http-proxy-middleware 2.0.11 → 2.0.12. Its content
+          does not change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: http-proxy-middleware 2.0.11 →
+          2.0.12. El contenido no cambia.
+
 - version: 0.72.6
   date: 2026-12-06
   title:
