@@ -4,6 +4,28 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.9
+  date: 2026-12-08
+  title:
+    pt-br: Correção de segurança no site de documentação
+    en: Security fix in the documentation site
+    es: Corrección de seguridad en el sitio de documentación
+  items:
+    - kind: security
+      module: Documentation
+      audience: [staff]
+      pr: 137
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: websocket-driver 0.7.5 → 0.8.3. O
+          conteúdo não muda.
+        en: >
+          Documentation site libraries updated: websocket-driver 0.7.5 → 0.8.3. Its content does
+          not change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: websocket-driver 0.7.5 → 0.8.3. El
+          contenido no cambia.
+
 - version: 0.72.8
   date: 2026-12-07
   title:
