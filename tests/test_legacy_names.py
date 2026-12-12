@@ -30,7 +30,8 @@ def evaluate(dir_, expression, environment=None):
         [shutil.which("bash"), "-c", f'source "{dir_}/common.sh"; {expression}'],
         capture_output=True,
         text=True,
-        env={"PATH": "/usr/bin:/bin", **(environment or {})},
+        # Google Cloud mode: the project named, so the metadata server is never asked.
+        env={"PATH": "/usr/bin:/bin", "GOOGLE_CLOUD_PROJECT": "test", **(environment or {})},
         timeout=30,
     )
     assert result.returncode == 0, result.stderr

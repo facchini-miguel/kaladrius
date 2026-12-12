@@ -10,8 +10,7 @@ from django.contrib.messages import constants as messages
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
 
-# Name shown to users (decisions 060 and 068). Google Cloud names that cannot be renamed
-# (project, backup bucket, network, identity provider) keep "medical-system" (decision 071).
+# Name shown to users (decisions 060 and 068).
 SYSTEM_NAME = "Kaladrius"
 
 BASE_DIR = Path(__file__).resolve().parent.parent

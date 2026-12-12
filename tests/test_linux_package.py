@@ -118,11 +118,59 @@ def test_without_package_follows_google_cloud(tmp_path):
     # Google Cloud copies the whole deploy/ folder of the image to release/, the package's
     # sources included: they must not switch on the package mode.
     shutil.copytree(PACKAGE, tmp_path / "release" / "package")
+    # The images are in the VM's own project, asked of the metadata server (a fake curl here).
+    fake = tmp_path / "fake-bin"
+    fake.mkdir()
+    asked = tmp_path / "asked"
+    (fake / "curl").write_text(
+        f'#!/bin/sh\necho "$*" >> "{asked}"\n'
+        'case "$*" in *project/project-id*) echo vm-project ;; *) exit 6 ;; esac\n'
+    )
+    (fake / "curl").chmod(0o755)
+    path = {"PATH": f"{fake}:/usr/bin:/bin"}
     app, docs, previous = evaluate(
-        shared, 'echo "$APP_IMAGE $DOCS_IMAGE $PREVIOUS_APP_IMAGE"'
+        shared, 'echo "$APP_IMAGE $DOCS_IMAGE $PREVIOUS_APP_IMAGE"', path
     ).split()
-    assert app.endswith("/kaladrius/app:latest") and docs.endswith("/kaladrius/docs:latest")
-    assert previous.endswith("/kaladrius/app:previous")
+    registry = "us-east1-docker.pkg.dev/vm-project/kaladrius"
+    assert (app, docs, previous) == (
+        f"{registry}/app:latest",
+        f"{registry}/docs:latest",
+        f"{registry}/app:previous",
+    )
+    # GOOGLE_CLOUD_PROJECT names another project, and the metadata server is not asked.
+    asked.unlink()
+    assert evaluate(shared, 'echo "$APP_IMAGE"', {**path, "GOOGLE_CLOUD_PROJECT": "other"}) == (
+        "us-east1-docker.pkg.dev/other/kaladrius/app:latest"
+    )
+    assert not asked.exists()
+
+
+def test_google_cloud_project_from_env_or_unknown(tmp_path):
+    fake = tmp_path / "fake-bin"
+    fake.mkdir()
+    (fake / "curl").write_text(f'#!/bin/sh\ntouch "{tmp_path}/asked"\nexit 6\n')
+    (fake / "curl").chmod(0o755)
+    path = {"PATH": f"{fake}:/usr/bin:/bin"}
+    # .env names the project: the metadata server is not asked.
+    shared = shared_in(tmp_path, env="GOOGLE_CLOUD_PROJECT=from-env\n")
+    assert evaluate(shared, 'echo "$APP_IMAGE"', path) == (
+        "us-east1-docker.pkg.dev/from-env/kaladrius/app:latest"
+    )
+    assert not (tmp_path / "asked").exists()
+    # No project anywhere and no metadata server: the update stops at the login, saying why.
+    shared = shared_in(tmp_path, env="")
+    out = evaluate(shared, "registry_login 2>&1 || echo stopped", path)
+    assert "The Google Cloud project is unknown" in out and out.endswith("stopped")
+
+
+def test_package_mode_never_asks_google(tmp_path):
+    shared = shared_in(tmp_path, package=f"VERSION=0.54.0\nIMAGE={IMAGE}\n")
+    fake = tmp_path / "fake-bin"
+    fake.mkdir()
+    (fake / "curl").write_text(f'#!/bin/sh\ntouch "{tmp_path}/asked"\nexit 6\n')
+    (fake / "curl").chmod(0o755)
+    assert evaluate(shared, 'echo "$APP_IMAGE"', {"PATH": f"{fake}:/usr/bin:/bin"}) == IMAGE
+    assert not (tmp_path / "asked").exists()
 
 
 @pytest.mark.parametrize(

@@ -22,8 +22,9 @@ services:
       retries: 10
 
   app:
-    # IMAGEM_APP and IMAGEM_DOCS: the names before decision 147, still read.
-    image: ${APP_IMAGE:-${IMAGEM_APP:-us-east1-docker.pkg.dev/medical-system-facchini/kaladrius/app:latest}}
+    # IMAGEM_APP and IMAGEM_DOCS: the names before decision 147, still read. The server scripts
+    # (common.sh) always set APP_IMAGE; otherwise .env names it, or the image built by hand.
+    image: ${APP_IMAGE:-${IMAGEM_APP:-kaladrius:latest}}
     restart: unless-stopped
     env_file: ../.env
     depends_on:
@@ -39,7 +40,8 @@ services:
   # Documentation site (docs/, decisions 067 and 073). Optional: runs only with COMPOSE_PROFILES=docs
   # and DOCS_HOSTNAME in .env.
   docs:
-    image: ${DOCS_IMAGE:-${IMAGEM_DOCS:-us-east1-docker.pkg.dev/medical-system-facchini/kaladrius/docs:latest}}
+    # DOCS_IMAGE is empty when installed from the Linux package (no docs site): the name is unused.
+    image: ${DOCS_IMAGE:-${IMAGEM_DOCS:-kaladrius-docs:latest}}
     profiles: [docs]
     restart: unless-stopped
     ports:
