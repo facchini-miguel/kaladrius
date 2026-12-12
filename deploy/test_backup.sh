@@ -14,7 +14,8 @@ IMAGE=$(sed -n 's/^ *image: *\(postgres:[^ ]*\).*/\1/p' "$COMPOSE_PROD")
 [ -n "$IMAGE" ] || { echo "No PostgreSQL image in $COMPOSE_PROD." >&2; exit 1; }
 CONTAINER=kaladrius-backup-test
 work=$(mktemp -d)
-trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+# -v: the throwaway PostgreSQL's data (a restored copy of the backup) goes with it.
+trap 'docker rm -fv "$CONTAINER" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 # Newest by the timestamp in the name (older backups start with medical-system-, newer with kaladrius-).
 object=${1:-$(gcloud storage ls "gs://$BUCKET/" | sed -E 's/.*-([0-9]{8}-[0-9]{6})\.dump$/\1 &/' | sort | tail -1 | cut -d' ' -f2)}

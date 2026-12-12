@@ -4,6 +4,31 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.10
+  date: 2026-12-12
+  title:
+    pt-br: O teste semanal de restauração não deixa mais cópias no servidor
+    en: The weekly restore test no longer leaves copies on the server
+    es: La prueba semanal de restauración ya no deja copias en el servidor
+  items:
+    - kind: fix
+      module: System
+      audience: [staff]
+      pr: 138
+      text:
+        pt-br: >
+          O teste semanal de restauração e o teste de um backup feito de um computador apagam o
+          banco descartável junto com os dados restaurados. Antes, cada teste do servidor deixava
+          uma cópia restaurada do backup num volume do Docker.
+        en: >
+          The weekly restore test and the test of a backup run from a computer delete the
+          throwaway database together with the restored data. Before, each test on the server left
+          a restored copy of the backup in a Docker volume.
+        es: >
+          La prueba semanal de restauración y la prueba de un backup hecha desde una computadora
+          borran la base descartable junto con los datos restaurados. Antes, cada prueba del
+          servidor dejaba una copia restaurada del backup en un volumen de Docker.
+
 - version: 0.72.9
   date: 2026-12-08
   title:
