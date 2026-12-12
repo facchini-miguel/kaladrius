@@ -62,7 +62,8 @@ After the first login you can remove `DJANGO_ADMIN_PASSWORD` from the file.
 | Variable | Default | What it does |
 |---|---|---|
 | `SITE_HOSTNAME` | **required** | Domain(s) Caddy serves and gets the HTTPS certificate for, separated by commas, e.g. `clinic.example.com, www.clinic.example.com` |
-| `APP_IMAGE` | the reference installation's registry | Docker image of the app, e.g. `kaladrius:latest` when you build it yourself |
+| `APP_IMAGE` | `kaladrius:latest` (the image built by hand) | Docker image of the app, e.g. `ghcr.io/facchini-miguel/kaladrius:X.Y.Z` for a published version. The server scripts set it themselves |
+| `GOOGLE_CLOUD_PROJECT` | the VM's own project (metadata server) | Google Cloud installation only: the project whose Artifact Registry holds the images |
 
 ## Development only
 

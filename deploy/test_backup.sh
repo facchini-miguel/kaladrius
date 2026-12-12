@@ -17,7 +17,7 @@ work=$(mktemp -d)
 # -v: the throwaway PostgreSQL's data (a restored copy of the backup) goes with it.
 trap 'docker rm -fv "$CONTAINER" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
-# Newest by the timestamp in the name (older backups start with medical-system-, newer with kaladrius-).
+# Newest by the timestamp in the name, whatever the name starts with.
 object=${1:-$(gcloud storage ls "gs://$BUCKET/" | sed -E 's/.*-([0-9]{8}-[0-9]{6})\.dump$/\1 &/' | sort | tail -1 | cut -d' ' -f2)}
 object=${object#gs://$BUCKET/}
 echo "Backup: gs://$BUCKET/$object"

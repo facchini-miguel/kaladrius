@@ -15,7 +15,7 @@ API and app (phase 2), patient login (phase 3), plans and billing (phase 4), clo
 ## Project structure
 
 ```
-medical-system/
+kaladrius/
 ├── docker-compose.yml        local environment: db (postgres:16) + app
 ├── Dockerfile
 ├── .env.example

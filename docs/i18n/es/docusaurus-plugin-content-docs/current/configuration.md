@@ -62,7 +62,8 @@ Después del primer ingreso, puede quitar `DJANGO_ADMIN_PASSWORD` del archivo.
 | Variable | Predeterminado | Qué hace |
 |---|---|---|
 | `SITE_HOSTNAME` | **obligatoria** | Dominio(s) que Caddy atiende y para los que obtiene el certificado HTTPS, separados por coma, p. ej. `clinica.ejemplo.com, www.clinica.ejemplo.com` |
-| `APP_IMAGE` | el registro de la instalación de referencia | Imagen Docker de la app, p. ej. `kaladrius:latest` cuando la construye usted |
+| `APP_IMAGE` | `kaladrius:latest` (la imagen construida a mano) | Imagen Docker de la app, p. ej. `ghcr.io/facchini-miguel/kaladrius:X.Y.Z` para una versión publicada. Los scripts del servidor la definen solos |
+| `GOOGLE_CLOUD_PROJECT` | el proyecto de la propia VM (servidor de metadatos) | Solo en la instalación en Google Cloud: el proyecto cuyo Artifact Registry guarda las imágenes |
 
 ## Solo para desarrollo
 

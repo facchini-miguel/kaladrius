@@ -4,6 +4,46 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.13
+  date: 2026-12-12
+  title:
+    pt-br: O nome antigo do sistema saiu dos textos
+    en: The system's old name is gone from the texts
+    es: El nombre antiguo del sistema salió de los textos
+  items:
+    - kind: improvement
+      module: General
+      audience: [staff]
+      text:
+        pt-br: >
+          Os textos das versões 0.23.0 e 0.25.0 nesta página não usam mais o nome que o sistema
+          tinha antes de se chamar Kaladrius. Nada muda no uso nem nos dados.
+        en: >
+          The texts of versions 0.23.0 and 0.25.0 on this page no longer use the name the system
+          had before it was called Kaladrius. Nothing changes in use or in the data.
+        es: >
+          Los textos de las versiones 0.23.0 y 0.25.0 en esta página ya no usan el nombre que el
+          sistema tenía antes de llamarse Kaladrius. Nada cambia en el uso ni en los datos.
+    - kind: improvement
+      module: System
+      audience: []
+      text:
+        pt-br: >
+          Na instalação no Google Cloud, os scripts do servidor leem o projeto da própria VM em vez
+          de um projeto fixo; o Compose de produção usa a imagem feita à mão quando nada indica
+          outra; e o script de migração dos servidores anteriores à 0.26.1 foi removido
+          (decisão 222).
+        en: >
+          On the Google Cloud installation, the server scripts read the VM's own project instead of
+          a fixed one; the production Compose file uses the image built by hand when nothing names
+          another; and the migration script of servers installed before 0.26.1 is removed
+          (decision 222).
+        es: >
+          En la instalación en Google Cloud, los scripts del servidor leen el proyecto de la propia
+          VM en lugar de uno fijo; el Compose de producción usa la imagen construida a mano cuando
+          nada indica otra; y se eliminó el script de migración de los servidores anteriores a la
+          0.26.1 (decisión 222).
+
 - version: 0.72.12
   date: 2026-12-12
   title:
@@ -3008,17 +3048,17 @@
       audience: [staff, patient]
       text:
         pt-br: >
-          O Medical System passou a se chamar Kaladrius, o nome da ave das lendas medievais
+          O sistema passou a se chamar Kaladrius, o nome da ave das lendas medievais
           que cura os doentes com o olhar (a do logo). O nome novo aparece na barra superior,
           na tela de entrada, nas abas do navegador e na política de privacidade. O endereço
           também mudou: agora é https://kaladrius.duckdns.org. Nada muda nos seus dados.
         en: >
-          Medical System is now called Kaladrius, the name of the bird of medieval legends that
+          The system is now called Kaladrius, the name of the bird of medieval legends that
           cures the sick by looking at them (the one in the logo). The new name shows on the
           top bar, the login page, the browser tabs and the privacy policy. The address changed
           too: it is now https://kaladrius.duckdns.org. Nothing changes in your data.
         es: >
-          Medical System pasó a llamarse Kaladrius, el nombre del ave de las leyendas medievales
+          El sistema pasó a llamarse Kaladrius, el nombre del ave de las leyendas medievales
           que cura a los enfermos con la mirada (la del logo). El nombre nuevo aparece en la
           barra superior, en la pantalla de entrada, en las pestañas del navegador y en la
           política de privacidad. La dirección también cambió: ahora es
@@ -3212,13 +3252,13 @@
       audience: [staff, patient]
       text:
         pt-br: >
-          O Medical System ganhou um logo: um círculo com uma linha de batimento. Ele aparece na
+          O sistema ganhou um logo: um círculo com uma linha de batimento. Ele aparece na
           barra superior, na tela de entrada e no ícone da aba do navegador.
         en: >
-          Medical System has a logo: a circle with a heartbeat line. It shows on the top bar,
+          The system has a logo: a circle with a heartbeat line. It shows on the top bar,
           the login page and the browser tab icon.
         es: >
-          Medical System tiene un logo: un círculo con una línea de latido. Aparece en la barra
+          El sistema tiene un logo: un círculo con una línea de latido. Aparece en la barra
           superior, en la pantalla de entrada y en el ícono de la pestaña del navegador.
 
 - version: 0.22.2
