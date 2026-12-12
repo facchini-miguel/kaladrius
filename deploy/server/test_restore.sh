@@ -10,7 +10,8 @@ trap 'notify_monitor MONITOR_RESTORE_URL fail' ERR
 CONTAINER=kaladrius-restore-test
 API="https://storage.googleapis.com/storage/v1/b/$BACKUP_BUCKET/o"
 work=$(mktemp -d)
-trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+# -v: the throwaway PostgreSQL's data (a restored copy of the backup) goes with it.
+trap 'docker rm -fv "$CONTAINER" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 if installed_by_package; then
   # The local folder of backup.sh (decision 140); the names sort by their timestamp. Read where
