@@ -20,10 +20,18 @@ systemctl enable --now docker
 
 DIR=/opt/kaladrius
 REGISTRY=us-east1-docker.pkg.dev
-# The image is in the Artifact Registry of the VM's own project (common.sh does the same).
-project=$(curl -sf -H "Metadata-Flavor: Google" \
-  "http://metadata.google.internal/computeMetadata/v1/project/project-id")
-APP_IMAGE="$REGISTRY/$project/kaladrius/app:latest"
+# The image is in the Artifact Registry of the VM's own project, unless GOOGLE_CLOUD_PROJECT
+# (environment or .env) names another: the same rule as common.sh, which gets it from here.
+GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-$(grep -m1 '^GOOGLE_CLOUD_PROJECT=' "$DIR/.env" 2>/dev/null \
+  | cut -d= -f2- || true)}
+GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-$(curl -sf --retry 2 -H "Metadata-Flavor: Google" \
+  "http://metadata.google.internal/computeMetadata/v1/project/project-id" || true)}
+if [ -z "$GOOGLE_CLOUD_PROJECT" ]; then
+  echo "The Google Cloud project is unknown (the metadata server did not answer); trying again on the next boot."
+  exit 0
+fi
+export GOOGLE_CLOUD_PROJECT
+APP_IMAGE="$REGISTRY/$GOOGLE_CLOUD_PROJECT/kaladrius/app:latest"
 mkdir -p "$DIR"
 token=$(curl -sf -H "Metadata-Flavor: Google" \
   "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token" \

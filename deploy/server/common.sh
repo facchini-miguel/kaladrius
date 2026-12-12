@@ -64,9 +64,11 @@ if installed_by_package; then
   APP_IMAGE=${APP_IMAGE:-$(sed -n 's/^IMAGE=//p' "$PACKAGE_MARKER")}
   DOCS_IMAGE=""  # the documentation site is not part of a clinic's installation
 else
-  # Google Cloud: the VM's project, from the metadata server (GOOGLE_CLOUD_PROJECT names it by
-  # hand, as the tests do).
-  GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-$(curl -sf --max-time 5 -H "Metadata-Flavor: Google" \
+  # Google Cloud: the VM's project, from the metadata server; GOOGLE_CLOUD_PROJECT (environment
+  # or .env) names another. Empty when none answers: registry_login stops the update then.
+  GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-$(env_value GOOGLE_CLOUD_PROJECT)}
+  GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-$(curl -sf --max-time 5 --retry 2 \
+    -H "Metadata-Flavor: Google" \
     "http://metadata.google.internal/computeMetadata/v1/project/project-id" || true)}
   APP_IMAGE="$REGISTRY/$GOOGLE_CLOUD_PROJECT/kaladrius/app:latest"
   DOCS_IMAGE="$REGISTRY/$GOOGLE_CLOUD_PROJECT/kaladrius/docs:latest"
@@ -197,6 +199,11 @@ google_token() {
 
 registry_login() {
   installed_by_package && return 0  # ghcr.io: public image, no login
+  if [ -z "$GOOGLE_CLOUD_PROJECT" ]; then
+    echo "The Google Cloud project is unknown: the metadata server did not answer" \
+      "(GOOGLE_CLOUD_PROJECT in .env names it)." >&2
+    return 1
+  fi
   google_token | docker login -u oauth2accesstoken --password-stdin "https://$REGISTRY" >/dev/null
 }
 

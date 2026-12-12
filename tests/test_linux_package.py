@@ -145,6 +145,24 @@ def test_without_package_follows_google_cloud(tmp_path):
     assert not asked.exists()
 
 
+def test_google_cloud_project_from_env_or_unknown(tmp_path):
+    fake = tmp_path / "fake-bin"
+    fake.mkdir()
+    (fake / "curl").write_text(f'#!/bin/sh\ntouch "{tmp_path}/asked"\nexit 6\n')
+    (fake / "curl").chmod(0o755)
+    path = {"PATH": f"{fake}:/usr/bin:/bin"}
+    # .env names the project: the metadata server is not asked.
+    shared = shared_in(tmp_path, env="GOOGLE_CLOUD_PROJECT=from-env\n")
+    assert evaluate(shared, 'echo "$APP_IMAGE"', path) == (
+        "us-east1-docker.pkg.dev/from-env/kaladrius/app:latest"
+    )
+    assert not (tmp_path / "asked").exists()
+    # No project anywhere and no metadata server: the update stops at the login, saying why.
+    shared = shared_in(tmp_path, env="")
+    out = evaluate(shared, "registry_login 2>&1 || echo stopped", path)
+    assert "The Google Cloud project is unknown" in out and out.endswith("stopped")
+
+
 def test_package_mode_never_asks_google(tmp_path):
     shared = shared_in(tmp_path, package=f"VERSION=0.54.0\nIMAGE={IMAGE}\n")
     fake = tmp_path / "fake-bin"

@@ -47,7 +47,12 @@ def server(tmp_path):
             script = textwrap.dedent(SCRIPT.format(server=SERVER_DIR, dir=tmp_path, call=call))
             result = subprocess.run(  # noqa: S603 (the test's own script)
                 [shutil.which("bash"), "-c", script],
-                env={"PATH": "/usr/bin:/bin", "MAINTENANCE_FLAG": str(tmp_path / "maintenance")},
+                env={
+                    "PATH": "/usr/bin:/bin",
+                    "MAINTENANCE_FLAG": str(tmp_path / "maintenance"),
+                    # Google Cloud mode: the project named, so the metadata server is never asked.
+                    "GOOGLE_CLOUD_PROJECT": "test",
+                },
                 capture_output=True,
                 text=True,
                 timeout=30,
