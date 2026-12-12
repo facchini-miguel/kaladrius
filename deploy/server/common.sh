@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 # Shared settings and helpers for the server scripts (sourced, not executed).
 DIR=/opt/kaladrius
+# Google Cloud installation: the images are in the Artifact Registry of the VM's own project
+# (APP_IMAGE and DOCS_IMAGE are set below, unless installed from the Linux package).
 REGISTRY=us-east1-docker.pkg.dev
-APP_IMAGE="$REGISTRY/medical-system-facchini/kaladrius/app:latest"
-DOCS_IMAGE="$REGISTRY/medical-system-facchini/kaladrius/docs:latest"
 BACKUP_BUCKET=kaladrius-backups
 # Id of the image running since the last successful update (written by update.sh).
 INSTALLED_IMAGE="$DIR/installed-image"
@@ -63,6 +63,13 @@ if installed_by_package; then
   APP_IMAGE=${KALADRIUS_IMAGE:-$(env_value KALADRIUS_IMAGE)}
   APP_IMAGE=${APP_IMAGE:-$(sed -n 's/^IMAGE=//p' "$PACKAGE_MARKER")}
   DOCS_IMAGE=""  # the documentation site is not part of a clinic's installation
+else
+  # Google Cloud: the VM's project, from the metadata server (GOOGLE_CLOUD_PROJECT names it by
+  # hand, as the tests do).
+  GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-$(curl -sf --max-time 5 -H "Metadata-Flavor: Google" \
+    "http://metadata.google.internal/computeMetadata/v1/project/project-id" || true)}
+  APP_IMAGE="$REGISTRY/$GOOGLE_CLOUD_PROJECT/kaladrius/app:latest"
+  DOCS_IMAGE="$REGISTRY/$GOOGLE_CLOUD_PROJECT/kaladrius/docs:latest"
 fi
 
 # The repository of an image reference, without its tag and digest
@@ -87,14 +94,6 @@ DEFAULT_BACKUP_DIR=/var/backups/kaladrius
 # Old Compose files (a rollback to a version before decision 147) name the images IMAGEM_APP
 # and IMAGEM_DOCS: compose() hands them both names.
 export APP_IMAGE DOCS_IMAGE
-
-# A server installed before 0.26.1 keeps everything in /opt/medical-system. Until
-# migrate_to_kaladrius.sh moves it, the new scripts do nothing: starting the "kaladrius"
-# Compose project there would bring up an empty database next to the real one.
-if [ -d /opt/medical-system ] && [ ! -e "$DIR" ] && [ -z "${MIGRATING:-}" ]; then
-  echo "Server with the old names: run migrate_to_kaladrius.sh (decision 071)." >&2
-  exit 1
-fi
 
 # The system stops on purpose for a moment (the demo reset, an update): while this file holds
 # the time it began, health.sh tells the external monitor nothing about the sites, rather than

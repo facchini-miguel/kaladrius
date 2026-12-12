@@ -1,6 +1,6 @@
 """Health plans the clinic accepts and the patients' cards (decision 094).
 
-Taken from the legacy Medical system (medical_convenios, medical_convenios_pessoas). This
+Taken from the legacy system (medical_convenios, medical_convenios_pessoas). This
 first step is the register only: authorizations and billing the plan are another scope. What
 each country registers, and how it is called, is in seguros.py (decision 125).
 """

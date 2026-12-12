@@ -20,12 +20,10 @@ systemctl enable --now docker
 
 DIR=/opt/kaladrius
 REGISTRY=us-east1-docker.pkg.dev
-APP_IMAGE="$REGISTRY/medical-system-facchini/kaladrius/app:latest"
-# A server installed before 0.26.1 must be migrated first (see common.sh).
-if [ -d /opt/medical-system ] && [ ! -e "$DIR" ]; then
-  echo "Server with the old names: run migrate_to_kaladrius.sh (decision 071)."
-  exit 0
-fi
+# The image is in the Artifact Registry of the VM's own project (common.sh does the same).
+project=$(curl -sf -H "Metadata-Flavor: Google" \
+  "http://metadata.google.internal/computeMetadata/v1/project/project-id")
+APP_IMAGE="$REGISTRY/$project/kaladrius/app:latest"
 mkdir -p "$DIR"
 token=$(curl -sf -H "Metadata-Flavor: Google" \
   "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token" \
