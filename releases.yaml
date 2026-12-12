@@ -4,6 +4,28 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.11
+  date: 2026-12-12
+  title:
+    pt-br: Bibliotecas atualizadas
+    en: Libraries updated
+    es: Bibliotecas actualizadas
+  items:
+    - kind: security
+      module: System
+      audience: [staff]
+      source: dependabot
+      pr: 139
+      text:
+        pt-br: >
+          Bibliotecas do sistema atualizadas: django 6.1.3 → 6.1.4. Nada muda para quem usa o
+          sistema.
+        en: >
+          System libraries updated: django 6.1.3 → 6.1.4. Nothing changes for users.
+        es: >
+          Bibliotecas del sistema actualizadas: django 6.1.3 → 6.1.4. Nada cambia para quien usa el
+          sistema.
+
 - version: 0.72.10
   date: 2026-12-12
   title:
