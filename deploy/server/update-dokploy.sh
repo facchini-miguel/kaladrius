@@ -148,14 +148,26 @@ d = json.load(sys.stdin)  # newest first
 print(d[0]["deploymentId"], d[0]["status"]) if d else print("- -")'
 }
 
+# The Compose's newest deployment, asked up to 3 times (Dokploy busy for a moment).
+newest_deployment_retried() {
+  local attempt
+  for attempt in 1 2 3; do
+    newest_deployment && return 0
+    [ "$attempt" = 3 ] || sleep "$DEPLOY_INTERVAL"
+  done
+  return 1
+}
+
 # deployed <title>: Dokploy deploys the Compose and finishes it as "done". compose.deploy only
 # queues the job, and Dokploy deploys one at a time on the whole VPS: this one may wait behind
 # another project's, and until it starts the Compose keeps the status of its last deploy ("done",
 # or "error"). So it waits for a NEW deployment, told by its id, to show up and finish (up to 90
-# times DEPLOY_INTERVAL, 15 minutes); /api/v1/health is only asked after that.
+# times DEPLOY_INTERVAL, 15 minutes); /api/v1/health is only asked after that. The maintenance
+# (decision 209) begins when the deploy starts: while it waits in the queue, the app still runs.
+# Returns 2 when the deploy never started: the version was not tried.
 deployed() {
   local out before latest="" status=""
-  out=$(newest_deployment) || return 1
+  out=$(newest_deployment_retried) || return 1
   read -r before _ <<<"$out"
   printf '{"composeId": "%s", "title": "%s"}' "$id" "$1" > "$WORK/deploy.json"
   api compose.deploy "$WORK/deploy.json" >/dev/null || return 1
@@ -163,11 +175,15 @@ deployed() {
     sleep "$DEPLOY_INTERVAL"
     out=$(newest_deployment) || continue  # Dokploy busy for a moment: ask again
     read -r latest status <<<"$out"
+    if [ "$latest" != "$before" ] && [ "$maintenance" = 0 ]; then
+      begin_maintenance
+      maintenance=1
+    fi
     if [ "$latest" != "$before" ] && [ "$status" != running ]; then break; fi
   done
   if [ "$latest" = "$before" ] || [ -z "$latest" ]; then
-    echo "Dokploy's deploy did not start (still queued behind another deploy?)" >&2
-    return 1
+    echo "Dokploy's deploy did not start in 15 minutes (queued behind other deploys)." >&2
+    return 2
   fi
   [ "$status" = "done" ] || { echo "Dokploy's deploy ended as: $status" >&2; return 1; }
 }
@@ -222,7 +238,12 @@ if [ "$mode" != hold ] && [ -n "$refused" ] && [ "$current" = "$refused" ]; then
     cp "$STATE/compose-previous.yml" "$WORK/previous.yml"
     previous=$(compose_lines previous.yml 2>/dev/null | cut -d' ' -f1) || previous=""
   fi
-  echo "The Compose still names $current, which did not come up and is refused: put the previous version back by hand (update-dokploy.sh ${previous:-X.Y.Z})." >&2
+  if [[ "$previous" =~ $VERSION_RE ]]; then
+    back="update-dokploy.sh $previous"
+  else  # none saved, or it named :latest (before decision 217)
+    back="Dokploy, project Kaladrius; the previous Compose is in $STATE/compose-previous.yml"
+  fi
+  echo "The Compose still names $current, which did not come up and is refused: put the previous version back by hand ($back)." >&2
   [ "$mode" = check ] && exit 0
   tell fail
   exit 1
@@ -254,12 +275,21 @@ if [ "$mode" = check ]; then
 fi
 
 docker pull -q "$IMAGE:$target" >/dev/null  # a failure changes nothing and tells the monitor
+# Dokploy's deployments can be read (the API key reads them too): otherwise nothing changes.
+newest_deployment_retried >/dev/null
 cp "$WORK/current.yml" "$STATE/compose-previous.yml"
 compose_put new.yml
-# The app restarts: health.sh does not report the stop meanwhile (decision 209).
-begin_maintenance
-maintenance=1
-if deployed "Kaladrius $target" && answers "$target"; then
+outcome=0
+deployed "Kaladrius $target" || outcome=$?
+if [ "$outcome" = 2 ]; then
+  # Never started, so never tried: not refused. The previous Compose goes back (the queued job
+  # deploys it when its turn comes) and the next run tries this version again.
+  echo "$target was not tried: the previous Compose ($current) goes back, and the next run tries again." >&2
+  compose_put current.yml
+  tell fail
+  exit 1
+fi
+if [ "$outcome" = 0 ] && answers "$target"; then
   maintenance=0
   end_maintenance
   rm -f "$STATE/refused"
