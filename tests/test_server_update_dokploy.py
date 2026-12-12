@@ -2,7 +2,9 @@
 deploy/server/update-dokploy.sh run with a fake `curl` (Dokploy's API, GitHub's newest release
 and the system's health page) and a fake `docker`, and the helpers of common.sh replaced, so no
 container, registry or network is touched. The Compose lives in a file the fake Dokploy reads
-and writes; each deploy "runs" the version its app line names, which the health page answers."""
+and writes. As in Dokploy, compose.deploy only queues the job: it starts when the deployments are
+listed (after the number of listings in the file "queue", none by default), adds a new
+deployment record and "runs" the version its app line names, which the health page answers."""
 
 import json
 import shutil
@@ -50,15 +52,45 @@ elif "/api/compose.one" in url:
     print(json.dumps({"composeFile": compose(), "composeStatus": open(f"{d}/status").read().strip(),
                       "env": "DJANGO_SECRET_KEY=secret"}))
 elif url.endswith("/api/compose.update"):
+    # "update-fails-after" N: Dokploy's API refuses every update after the first N.
+    done = int(open(f"{d}/updates").read()) if os.path.exists(f"{d}/updates") else 0
+    limit = f"{d}/update-fails-after"
+    if os.path.exists(limit) and done >= int(open(limit).read()):
+        sys.exit(22)
+    open(f"{d}/updates", "w").write(str(done + 1))
     open(f"{d}/compose.yml", "w").write(body["composeFile"])
     app = re.search(r"kaladrius:(\S+)", body["composeFile"])[1]
     log(f"update {app}")
 elif url.endswith("/api/compose.deploy"):
     app = re.search(r"kaladrius:(\S+)", compose())[1]
-    broken = open(f"{d}/broken").read().split() if os.path.exists(f"{d}/broken") else []
-    # The system that runs now: the Compose's version, unless it is broken (then it answers 503).
-    open(f"{d}/running", "w").write("" if app in broken else app)
+    wait = int(open(f"{d}/queue").read()) if os.path.exists(f"{d}/queue") else 0
+    json.dump({"app": app, "wait": wait}, open(f"{d}/pending", "w"))
     log(f"deploy {app} ({body['title']})")
+elif "/api/deployment.allByCompose" in url:
+    if os.path.exists(f"{d}/list-fails"):
+        sys.exit(22)
+    deployments = json.load(open(f"{d}/deployments"))
+    if os.path.exists(f"{d}/pending"):
+        job = json.load(open(f"{d}/pending"))
+        if job["wait"] > 0:  # still queued behind another deploy: nothing changes
+            job["wait"] -= 1
+            json.dump(job, open(f"{d}/pending", "w"))
+        else:
+            os.remove(f"{d}/pending")
+            def listed(name):
+                return open(f"{d}/{name}").read().split() if os.path.exists(f"{d}/{name}") else []
+            # The system that runs now: the Compose's version, unless it is broken (then it
+            # answers 503) or its deploy failed (then the previous one keeps running).
+            if job["app"] in listed("deploy-fails"):
+                status = "error"
+            else:
+                status = "done"
+                running = "" if job["app"] in listed("broken") else job["app"]
+                open(f"{d}/running", "w").write(running)
+            open(f"{d}/status", "w").write(status)
+            deployments.insert(0, {"deploymentId": f"d{len(deployments)}", "status": status})
+            json.dump(deployments, open(f"{d}/deployments", "w"))
+    print(json.dumps(deployments))
 elif url.endswith("/api/v1/health"):
     running = open(f"{d}/running").read().strip()
     if not running:
@@ -145,6 +177,7 @@ def server(tmp_path):
 
     s = Server()
     (tmp_path / "status").write_text("done\n")
+    (tmp_path / "deployments").write_text(json.dumps([{"deploymentId": "d0", "status": "done"}]))
     s.compose("0.72.2", "v0.72.2")
     s.newest("0.72.2")
     return s
@@ -170,8 +203,8 @@ def test_the_first_run_puts_the_version_in_place_of_latest(server):
     assert log == [
         "pull ghcr.io/facchini-miguel/kaladrius:0.72.2",
         "update 0.72.2",
-        "maintenance on",
         "deploy 0.72.2 (Kaladrius 0.72.2)",
+        "maintenance on",
         "maintenance off",
         "metrics update kaladrius_update_last_success_timestamp_seconds ",
         "monitor MONITOR_UPDATE_URL ok",
@@ -200,8 +233,8 @@ def test_a_version_that_does_not_come_up_goes_back_and_is_refused(server):
     assert log == [
         "pull ghcr.io/facchini-miguel/kaladrius:0.73.0",
         "update 0.73.0",
-        "maintenance on",
         "deploy 0.73.0 (Kaladrius 0.73.0)",
+        "maintenance on",
         "update 0.72.2",
         "deploy 0.72.2 (Back: 0.73.0 did not come up)",
         "monitor MONITOR_UPDATE_URL fail",
@@ -308,3 +341,126 @@ def test_a_first_run_that_does_not_come_up_goes_back_to_latest(server):
     assert server.lines() == [APP.format("latest"), MAIN]
     assert "deploy latest (Back: 0.72.2 did not come up)" in log
     assert "Back on latest" in out, "the :latest system answers with its own version"
+
+
+def test_a_deploy_queued_behind_another_waits_for_its_own(server):
+    """Dokploy deploys one at a time on the whole VPS: until this deploy starts, the Compose keeps
+    the status of its last one (here an "error"), which must not count as this deploy's end."""
+    (server.dir / "status").write_text("error\n")
+    (server.dir / "queue").write_text("3")
+    server.newest("0.73.0")
+    code, log, out = server.run()
+    assert code == 0, out
+    assert server.lines() == [APP.format("0.73.0"), DOCS.format("0.73.0")]
+    assert "deploy 0.73.0 (Kaladrius 0.73.0)" in log
+    assert log[-1] == "monitor MONITOR_UPDATE_URL ok"
+    assert server.state("refused") is None
+
+
+def test_a_deploy_that_ends_in_error_goes_back_and_is_refused(server):
+    server.newest("0.73.0")
+    (server.dir / "deploy-fails").write_text("0.73.0")
+    code, log, out = server.run()
+    assert code == 1
+    assert "Dokploy's deploy ended as: error" in out
+    assert server.lines()[0] == APP.format("0.72.2")
+    assert "deploy 0.72.2 (Back: 0.73.0 did not come up)" in log
+    assert server.state("refused") == "0.73.0"
+    assert log[-2:] == ["monitor MONITOR_UPDATE_URL fail", "maintenance off"]
+
+
+def test_a_deploy_that_never_starts_is_not_refused_and_is_tried_again(server):
+    """Still queued after 15 minutes: the version was never tried, so it is not refused; the
+    previous Compose goes back, without the maintenance (the app never stopped)."""
+    (server.dir / "queue").write_text("1000")
+    server.newest("0.73.0")
+    code, log, out = server.run()
+    assert code == 1
+    assert "did not start" in out and "was not tried" in out
+    assert server.state("refused") is None
+    assert server.lines()[0] == APP.format("0.72.2")
+    assert log == [
+        "pull ghcr.io/facchini-miguel/kaladrius:0.73.0",
+        "update 0.73.0",
+        "deploy 0.73.0 (Kaladrius 0.73.0)",
+        "update 0.72.2",
+        "monitor MONITOR_UPDATE_URL fail",
+    ]
+
+    (server.dir / "queue").write_text("0")  # the queue moved: the next run installs it
+    code, log, out = server.run()
+    assert code == 0, out
+    assert server.lines()[0] == APP.format("0.73.0")
+
+
+def test_deployments_that_cannot_be_read_change_nothing(server):
+    """Read before the Compose changes (a transient error, or an API key that cannot read them)."""
+    server.newest("0.73.0")
+    (server.dir / "list-fails").write_text("")
+    before = (server.dir / "compose.yml").read_text()
+    code, log, _ = server.run()
+    assert code != 0
+    assert (server.dir / "compose.yml").read_text() == before
+    assert log == [
+        "pull ghcr.io/facchini-miguel/kaladrius:0.73.0",
+        "monitor MONITOR_UPDATE_URL fail",
+    ]
+    assert server.state("refused") is None
+
+
+def test_a_failure_inside_a_function_tells_the_monitor(server):
+    """set -e stops the script inside compose_put, where the ERR trap would not run."""
+    server.newest("0.73.0")
+    (server.dir / "update-fails-after").write_text("0")
+    before = (server.dir / "compose.yml").read_text()
+    code, log, _ = server.run()
+    assert code != 0
+    assert (server.dir / "compose.yml").read_text() == before
+    assert log == [
+        "pull ghcr.io/facchini-miguel/kaladrius:0.73.0",
+        "monitor MONITOR_UPDATE_URL fail",
+    ]
+
+
+def test_a_compose_left_on_the_refused_version_is_a_failure_on_every_run(server):
+    """Dokploy's API fails while the previous Compose goes back: the Compose keeps the refused
+    version, and the next runs must not say "nothing to do" with the monitor green."""
+    server.newest("0.73.0")
+    server.broken("0.73.0")
+    (server.dir / "update-fails-after").write_text("1")
+    code, log, _ = server.run()
+    assert code != 0
+    assert server.lines()[0] == APP.format("0.73.0")
+    assert server.state("refused") == "0.73.0"
+    assert log[-2:] == ["monitor MONITOR_UPDATE_URL fail", "maintenance off"]
+
+    for _ in range(2):
+        code, log, out = server.run()
+        assert code == 1
+        assert log == ["monitor MONITOR_UPDATE_URL fail"]
+        assert "update-dokploy.sh 0.72.2" in out, "the version to put back"
+
+    code, log, out = server.run("--check")
+    assert code == 0
+    assert log == []
+    assert "refused" in out
+
+    (server.dir / "update-fails-after").unlink()
+    code, log, out = server.run("0.72.2")  # a person puts the previous version back
+    assert code == 0, out
+    assert server.lines()[0] == APP.format("0.72.2")
+    code, log, out = server.run("--release")  # and follows the newest again: 0.73.0 is tried
+    assert code == 1
+    assert server.lines()[0] == APP.format("0.72.2")
+
+
+def test_a_compose_left_on_the_refused_version_after_latest_names_no_version(server):
+    """Before decision 217 the previous Compose named :latest: no `update-dokploy.sh latest`."""
+    server.compose("latest", "main")
+    server.broken("0.72.2")
+    (server.dir / "update-fails-after").write_text("1")
+    server.run()
+    code, log, out = server.run()
+    assert code == 1
+    assert "update-dokploy.sh latest" not in out
+    assert "compose-previous.yml" in out

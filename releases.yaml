@@ -4,6 +4,46 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.14
+  date: 2026-12-12
+  title:
+    pt-br: A atualização do servidor de referência espera o próprio deploy
+    en: The reference server's update waits for its own deploy
+    es: La actualización del servidor de referencia espera su propio deploy
+  items:
+    - kind: fix
+      module: System
+      audience: [staff]
+      text:
+        pt-br: >
+          Manutenção interna da atualização automática do servidor de referência: ela espera o
+          deploy do sistema terminar antes de conferir a versão nova, e qualquer falha aparece no
+          monitoramento. Nada muda no uso, nas telas nem nos dados.
+        en: >
+          Internal maintenance of the reference server's automatic update: it waits for the
+          system's deploy to finish before checking the new version, and any failure shows in the
+          monitoring. Nothing changes in use, on the screens or in the data.
+        es: >
+          Mantenimiento interno de la actualización automática del servidor de referencia: espera
+          a que termine el deploy del sistema antes de verificar la versión nueva, y cualquier falla
+          aparece en el monitoreo. Nada cambia en el uso, en las pantallas ni en los datos.
+    - kind: fix
+      module: System
+      audience: []
+      text:
+        pt-br: >
+          update-dokploy.sh espera um deploy novo do Compose no Dokploy (pelo id) em vez do status
+          do Compose, avisa o monitor quando para numa falha dentro de uma função, e trata um
+          Compose que ficou na versão recusada como falha (decisão 223).
+        en: >
+          update-dokploy.sh waits for a new deployment of the Compose in Dokploy (by its id) instead
+          of the Compose's status, tells the monitor when it stops on a failure inside a function,
+          and treats a Compose left on the refused version as a failure (decision 223).
+        es: >
+          update-dokploy.sh espera un deploy nuevo del Compose en Dokploy (por su id) en lugar del
+          estado del Compose, avisa al monitor cuando se detiene en una falla dentro de una función
+          y trata un Compose que quedó en la versión rechazada como falla (decisión 223).
+
 - version: 0.72.13
   date: 2026-12-12
   title:

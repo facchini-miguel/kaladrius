@@ -55,8 +55,8 @@ jobs:
         run: python manage.py compilemessages && python manage.py collectstatic --noinput && pytest --cov --cov-report=term-missing
 
   # Documentation site (docs/, decisions 067 and 073): built on every push and pull request (broken
-  # links fail the build). The server builds its own from main when it deploys (decision 208), so
-  # nothing is published here.
+  # links fail the build). The server builds its own from the tag of the version it runs, vX.Y.Z
+  # (decision 217), so nothing is published here.
   docs:
     runs-on: ubuntu-24.04
     steps:

@@ -25,7 +25,6 @@
 # nothing in production.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
-trap 'notify_monitor MONITOR_UPDATE_URL fail' ERR
 
 REPOSITORY=facchini-miguel/kaladrius
 IMAGE=ghcr.io/$REPOSITORY
@@ -54,18 +53,31 @@ case "${1:-}" in
     ;;
 esac
 
+# The update monitor hears every run's result, once (tell). A run that stops on a failed step
+# tells it too, from the EXIT trap: set -e stops the script inside a function as well, where an
+# ERR trap would not run (it is not inherited without set -E), so a failure while putting the
+# previous Compose back would go unheard.
+told=0
+tell() {  # tell [fail]
+  told=1
+  notify_monitor MONITOR_UPDATE_URL "$@"
+}
+WORK=""
+maintenance=0
+# shellcheck disable=SC2329  # the EXIT trap calls it
+finish() {
+  local code=$?
+  if [ "$code" != 0 ] && [ "$told" = 0 ]; then notify_monitor MONITOR_UPDATE_URL fail; fi
+  if [ -n "$WORK" ]; then rm -rf "$WORK"; fi
+  if [ "$maintenance" = 1 ]; then end_maintenance; fi
+}
+trap finish EXIT
+
 # One run at a time: a run by hand waits for the timer's.
 exec 9>"$DIR/update.lock"
 flock 9
 mkdir -p "$STATE"
 WORK=$(mktemp -d)
-maintenance=0
-# shellcheck disable=SC2329  # the EXIT trap calls it
-finish() {
-  rm -rf "$WORK"
-  if [ "$maintenance" = 1 ]; then end_maintenance; fi
-}
-trap finish EXIT
 
 api() {  # api <route> [file with the JSON body]
   curl -fsS -m 60 -H "x-api-key: $(tr -d '[:space:]' <"$KEY_FILE")" -H "Content-Type: application/json" \
@@ -129,15 +141,50 @@ newest_version() {  # the tag of the repository's newest release, without the v
   echo "$tag"
 }
 
-deployed() {  # deployed <title>: Dokploy deploys the Compose and finishes it as "done"
-  local status
+newest_deployment() {  # "<id> <status>" of the Compose's newest deployment ("- -" when none)
+  api "deployment.allByCompose?composeId=$id" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)  # newest first
+print(d[0]["deploymentId"], d[0]["status"]) if d else print("- -")'
+}
+
+# The Compose's newest deployment, asked up to 3 times (Dokploy busy for a moment).
+newest_deployment_retried() {
+  local attempt
+  for attempt in 1 2 3; do
+    newest_deployment && return 0
+    [ "$attempt" = 3 ] || sleep "$DEPLOY_INTERVAL"
+  done
+  return 1
+}
+
+# deployed <title>: Dokploy deploys the Compose and finishes it as "done". compose.deploy only
+# queues the job, and Dokploy deploys one at a time on the whole VPS: this one may wait behind
+# another project's, and until it starts the Compose keeps the status of its last deploy ("done",
+# or "error"). So it waits for a NEW deployment, told by its id, to show up and finish (up to 90
+# times DEPLOY_INTERVAL, 15 minutes); /api/v1/health is only asked after that. The maintenance
+# (decision 209) begins when the deploy starts: while it waits in the queue, the app still runs.
+# Returns 2 when the deploy never started: the version was not tried.
+deployed() {
+  local out before latest="" status=""
+  out=$(newest_deployment_retried) || return 1
+  read -r before _ <<<"$out"
   printf '{"composeId": "%s", "title": "%s"}' "$id" "$1" > "$WORK/deploy.json"
   api compose.deploy "$WORK/deploy.json" >/dev/null || return 1
   for _ in $(seq 1 90); do
     sleep "$DEPLOY_INTERVAL"
-    status=$(compose_read deployed.yml)
-    [ "$status" = running ] || break
+    out=$(newest_deployment) || continue  # Dokploy busy for a moment: ask again
+    read -r latest status <<<"$out"
+    if [ "$latest" != "$before" ] && [ "$maintenance" = 0 ]; then
+      begin_maintenance
+      maintenance=1
+    fi
+    if [ "$latest" != "$before" ] && [ "$status" != running ]; then break; fi
   done
+  if [ "$latest" = "$before" ] || [ -z "$latest" ]; then
+    echo "Dokploy's deploy did not start in 15 minutes (queued behind other deploys)." >&2
+    return 2
+  fi
   [ "$status" = "done" ] || { echo "Dokploy's deploy ended as: $status" >&2; return 1; }
 }
 
@@ -176,26 +223,46 @@ fi
 status=$(compose_read current.yml)
 if [ "$status" = running ]; then
   echo "Dokploy deploys the Compose now: the next run looks again."
-  notify_monitor MONITOR_UPDATE_URL
+  tell
   exit 0
 fi
 lines=$(compose_lines current.yml)  # an assignment, so that a Compose it cannot read stops here
 read -r current docs_ref <<<"$lines"
 
+# The Compose still names the refused version: the run that refused it stopped before the
+# previous Compose was back (Dokploy's API failed then). Never "nothing to do": the system may be
+# down, so the monitor hears a failure on every run until a person puts a version back.
+if [ "$mode" != hold ] && [ -n "$refused" ] && [ "$current" = "$refused" ]; then
+  previous=""
+  if [ -f "$STATE/compose-previous.yml" ]; then
+    cp "$STATE/compose-previous.yml" "$WORK/previous.yml"
+    previous=$(compose_lines previous.yml 2>/dev/null | cut -d' ' -f1) || previous=""
+  fi
+  if [[ "$previous" =~ $VERSION_RE ]]; then
+    back="update-dokploy.sh $previous"
+  else  # none saved, or it named :latest (before decision 217)
+    back="Dokploy, project Kaladrius; the previous Compose is in $STATE/compose-previous.yml"
+  fi
+  echo "The Compose still names $current, which did not come up and is refused: put the previous version back by hand ($back)." >&2
+  [ "$mode" = check ] && exit 0
+  tell fail
+  exit 1
+fi
+
 if [ "$current" = "$target" ] && [ "$docs_ref" = "v$target" ]; then
   [ "$mode" = hold ] && echo "$target" > "$STATE/held" && echo "Held at $target."
   [ "$mode" = check ] && echo "On $target${held:+ (held)}: nothing to do."
-  [ "$mode" = check ] || notify_monitor MONITOR_UPDATE_URL
+  [ "$mode" = check ] || tell
   exit 0
 fi
 if [ "$mode" != hold ] && [ -z "$held" ] && newer "$current" "$target"; then
   echo "The Compose has $current, above the newest release ($target): nothing changed (never down by itself)."
-  [ "$mode" = check ] || notify_monitor MONITOR_UPDATE_URL
+  [ "$mode" = check ] || tell
   exit 0
 fi
 if [ "$mode" != hold ] && [ "$target" = "$refused" ]; then
   echo "$target did not come up last time and is refused: the system stays on $current."
-  [ "$mode" = check ] || notify_monitor MONITOR_UPDATE_URL fail
+  [ "$mode" = check ] || tell fail
   exit 0
 fi
 
@@ -208,12 +275,21 @@ if [ "$mode" = check ]; then
 fi
 
 docker pull -q "$IMAGE:$target" >/dev/null  # a failure changes nothing and tells the monitor
+# Dokploy's deployments can be read (the API key reads them too): otherwise nothing changes.
+newest_deployment_retried >/dev/null
 cp "$WORK/current.yml" "$STATE/compose-previous.yml"
 compose_put new.yml
-# The app restarts: health.sh does not report the stop meanwhile (decision 209).
-begin_maintenance
-maintenance=1
-if deployed "Kaladrius $target" && answers "$target"; then
+outcome=0
+deployed "Kaladrius $target" || outcome=$?
+if [ "$outcome" = 2 ]; then
+  # Never started, so never tried: not refused. The previous Compose goes back (the queued job
+  # deploys it when its turn comes) and the next run tries this version again.
+  echo "$target was not tried: the previous Compose ($current) goes back, and the next run tries again." >&2
+  compose_put current.yml
+  tell fail
+  exit 1
+fi
+if [ "$outcome" = 0 ] && answers "$target"; then
   maintenance=0
   end_maintenance
   rm -f "$STATE/refused"
@@ -225,7 +301,7 @@ if deployed "Kaladrius $target" && answers "$target"; then
 kaladrius_update_last_success_timestamp_seconds $(date +%s)
 EOF
   if [ "$mode" = hold ]; then echo "Updated to $target, held (--release follows the newest again)."; else echo "Updated to $target."; fi
-  notify_monitor MONITOR_UPDATE_URL
+  tell
   exit 0
 fi
 
@@ -240,5 +316,5 @@ if deployed "Back: $target did not come up" && answers "$previous" 2>/dev/null; 
 else
   echo "Not even the previous Compose answered: fix it by hand (Dokploy, project Kaladrius)." >&2
 fi
-notify_monitor MONITOR_UPDATE_URL fail
+tell fail
 exit 1
