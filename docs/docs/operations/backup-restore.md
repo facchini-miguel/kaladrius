@@ -97,7 +97,7 @@ docker exec teste-backup createdb -U postgres restaurado
 docker cp <file>.dump teste-backup:/backup.dump
 docker exec teste-backup pg_restore -U postgres -d restaurado --no-owner --no-privileges --exit-on-error /backup.dump
 docker exec teste-backup psql -U postgres -d restaurado -c 'SELECT count(*) FROM patients_patient'
-docker rm -f teste-backup
+docker rm -fv teste-backup   # -v: the restored data goes with it
 ```
 
 With `--exit-on-error`, any problem in the file fails the test. The repository has a script that does all of this for the Google Cloud bucket: `deploy/test_backup.sh`.

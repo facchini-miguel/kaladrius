@@ -13,7 +13,7 @@
   items:
     - kind: fix
       module: System
-      audience: []
+      audience: [staff]
       pr: 138
       text:
         pt-br: >
