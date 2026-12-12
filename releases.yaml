@@ -4,6 +4,28 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.12
+  date: 2026-12-12
+  title:
+    pt-br: Correção de segurança no site de documentação
+    en: Security fix in the documentation site
+    es: Corrección de seguridad en el sitio de documentación
+  items:
+    - kind: security
+      module: Documentation
+      audience: [staff]
+      pr: 141
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: css-what 6.2.2 → 8.1.0. O conteúdo
+          não muda.
+        en: >
+          Documentation site libraries updated: css-what 6.2.2 → 8.1.0. Its content does not
+          change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: css-what 6.2.2 → 8.1.0. El
+          contenido no cambia.
+
 - version: 0.72.11
   date: 2026-12-12
   title:
