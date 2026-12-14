@@ -313,9 +313,9 @@ django-ninja==1.8.0 \
     # via
     #   -c requirements.txt
     #   -r requirements.in
-faker==40.63.0 \
-    --hash=sha256:36627c20b575b4138f54b6c21f8703e9ab122fd487aca11319beec2aa6ca7232 \
-    --hash=sha256:6c5a09bfb17b3a5fa29f349a2ea86ec5af959df95ec71adc831268adfccc9d62
+faker==40.69.0 \
+    --hash=sha256:1ccba55ab7fcdd47cff18d9e6454130e700b3785c2d4723d66c8180e4883665e \
+    --hash=sha256:3e6b21ef41b436474114ea2a6bd31ed835c23a68e80ba69ca4ef341c9578401c
     # via
     #   -c requirements.txt
     #   -r requirements.in
@@ -581,9 +581,9 @@ pygments==2.21.0 \
     --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9 \
     --hash=sha256:610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c
     # via pytest
-pyotp==2.12.2 \
-    --hash=sha256:1ab818c7b7c2d736af87e617fde7b83851b8e895d242c869db80ee96e98d5b81 \
-    --hash=sha256:6d581512da252dfda3e9099b8d870469f181e736c2f6320d5253eb00d334dc09
+pyotp==2.12.4 \
+    --hash=sha256:1b7e4acda5f95b0bec4909fa0e49312f794f43578ff7ba91a930e63ad3a113e0 \
+    --hash=sha256:3ec3b8eca50dbd6d62318f12449ea27fb289c6f38dc4b9f69e2eaaee17b7e215
     # via
     #   -c requirements.txt
     #   -r requirements.in
