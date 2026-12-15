@@ -20,6 +20,6 @@ permissions:
 
 jobs:
   ruff:
-    uses: facchini-miguel/facchini.eti.br/.github/workflows/reusable-lint.yml@0fec8e18718cf2f8acb3ef31fb6e775af104132c
+    uses: facchini-miguel/facchini.eti.br/.github/workflows/reusable-lint.yml@b65c67a99e03856aab1cae0fe87c12fce14b355f
     with:
       ruff-from: requirements-dev.txt

@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   image-age:
-    uses: facchini-miguel/facchini.eti.br/.github/workflows/reusable-image-age.yml@0fec8e18718cf2f8acb3ef31fb6e775af104132c
+    uses: facchini-miguel/facchini.eti.br/.github/workflows/reusable-image-age.yml@b65c67a99e03856aab1cae0fe87c12fce14b355f
     with:
       sources: |
         compose docker-compose.yml
