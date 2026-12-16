@@ -4,7 +4,8 @@
 # by hand (Actions, Run workflow) it asks again, and nothing is published there when nothing is new.
 #
 # It starts that repository's publish.yml with a GitHub App made only for this: installed only there,
-# with Actions (read and write) and nothing else, so it cannot change a file, a branch or a package.
+# with Actions (read and write) and nothing else. It can run, cancel and disable workflows there, but it
+# cannot write a file, a branch or a package.
 # Its client ID is the PACKAGES_APP_CLIENT_ID variable and its private key the PACKAGES_APP_PRIVATE_KEY
 # secret. The packages are checked and signed there, with a key this repository never sees.
 name: Package repository
