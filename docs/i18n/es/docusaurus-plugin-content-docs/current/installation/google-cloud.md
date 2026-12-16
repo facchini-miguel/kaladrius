@@ -5,7 +5,7 @@ title: Free tier de Google Cloud
 
 # Free tier de Google Cloud
 
-La instalación de referencia de Kaladrius funciona en el **free tier** de Google Cloud, sin costo mensual:
+Kaladrius puede funcionar en el **free tier** de Google Cloud, sin costo mensual. La [producción de referencia](../project/production.md) funcionó así hasta el 09/11/2026, cuando pasó a una VPS:
 
 | Recurso | Elección | Costo |
 |---|---|---|

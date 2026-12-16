@@ -5,7 +5,7 @@ title: Free tier do Google Cloud
 
 # Free tier do Google Cloud
 
-A instalação de referência do Kaladrius roda no **free tier** do Google Cloud, sem custo mensal:
+O Kaladrius pode rodar no **free tier** do Google Cloud, sem custo mensal. A [produção de referência](../project/production.md) rodou assim até 09/11/2026, quando passou para uma VPS:
 
 | Recurso | Escolha | Custo |
 |---|---|---|

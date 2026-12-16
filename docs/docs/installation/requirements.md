@@ -15,7 +15,7 @@ title: Requirements
 | Operating system | Any Linux that runs Docker (tested on Debian 13; the [Linux package](linux-package.md) on Debian, Ubuntu, Fedora, RHEL, Rocky Linux, AlmaLinux, openSUSE, Arch Linux and CachyOS) | |
 | Software | Docker Engine with the Compose plugin, Git | |
 
-The reference installation is a Google Cloud **e2-micro** (free tier) serving a small clinic.
+The minimum is the size of a Google Cloud **e2-micro** (free tier), where the [reference production](../project/production.md) ran until 2026-11-09, when it moved to a VPS.
 
 ## Network
 
