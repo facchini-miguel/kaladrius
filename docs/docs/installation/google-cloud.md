@@ -5,7 +5,7 @@ title: Google Cloud free tier
 
 # Google Cloud free tier
 
-The reference installation of Kaladrius runs on the Google Cloud **free tier**, at no monthly cost:
+Kaladrius can run on the Google Cloud **free tier**, at no monthly cost. The [reference production](../project/production.md) ran this way until 2026-11-09, when it moved to a VPS:
 
 | Resource | Choice | Cost |
 |---|---|---|
