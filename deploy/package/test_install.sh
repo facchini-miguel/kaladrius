@@ -16,9 +16,23 @@ CHECK='kaladrius version && docker compose version && test -x /opt/kaladrius/bin
   { test -e /etc/apt/sources.list.d/kaladrius.sources || test -e /etc/yum.repos.d/kaladrius.repo ||
     test -e /etc/zypp/repos.d/kaladrius.repo || command -v pacman >/dev/null; }'
 
+# The distributions' servers fail now and then, and a version is released only when this passes: the
+# installation gets three tries, each in a new container, so a try never starts from what a failed one
+# left. The check gets one: it is about the package, not about a server.
 install_on() {  # install_on IMAGE COMMAND
+  local n code
   echo "== $1"
-  docker run --rm -v "$PWD/dist:/dist:ro" "$1" sh -c "$2 && $CHECK"
+  for n in 1 2 3; do
+    code=0
+    docker run --rm -v "$PWD/dist:/dist:ro" "$1" sh -c "{ $2; } || exit 75; $CHECK" || code=$?
+    case $code in
+      0) return 0 ;;
+      75 | 125) echo "Try $n of 3 failed: $1" >&2 ;;  # the installation, or the image's download (125)
+      *) return "$code" ;;
+    esac
+    [ "$n" = 3 ] || sleep 20
+  done
+  return 1
 }
 
 install_on debian:13 "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /dist/$DEB >/dev/null"

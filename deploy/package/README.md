@@ -11,7 +11,7 @@ The `.deb`, `.rpm` and Arch Linux `.pkg.tar.zst` of Kaladrius. The user guide is
 | `post_install.sh`, `pre_remove.sh`, `post_remove.sh` | the package's scripts: configure or update, stop, and never delete data |
 | `repository/` | the apt source (`kaladrius.sources`, with the key) and the `.repo` file of the package repository at packages.facchini.eti.br (decision 142), which `post_install.sh` adds when it is not configured yet; the same files the site serves |
 | `build.sh` | builds the packages into `dist/` with nFPM (a container pinned by digest) |
-| `test_install.sh` | installs them in clean Debian, Ubuntu, Fedora, openSUSE and Arch Linux containers (CI, every push) |
+| `test_install.sh` | installs them in clean Debian, Ubuntu, Fedora, openSUSE and Arch Linux containers (CI, every push); three tries each, for a distribution's server that fails |
 
 The server scripts are those of `deploy/server/` (the Google Cloud ones): `common.sh` switches to
 its package mode when the file `/opt/kaladrius/release/linux-package` exists. That file, written by
