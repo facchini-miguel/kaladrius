@@ -297,7 +297,8 @@ def _workflow(name):
 
 def test_a_new_release_tells_the_package_repository():
     """Decision 224: the release job says when it created a version, and only then packages.yml
-    starts the publishing of packages.facchini.eti.br, with an App that has Actions there and nothing else."""
+    starts the publishing of packages.facchini.eti.br, with an App that has Actions there and
+    nothing else."""
     ci = _workflow("ci.yml")[0]["jobs"]
     assert ci["release"]["outputs"]["created"] == "${{ steps.version.outputs.created }}"
     step = next(step for step in ci["release"]["steps"] if step.get("id") == "version")
