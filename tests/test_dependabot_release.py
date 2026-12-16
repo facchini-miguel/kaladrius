@@ -295,6 +295,36 @@ def _workflow(name):
     return data, data.get("on", data.get(True))  # PyYAML reads the "on" key as True
 
 
+def test_a_new_release_tells_the_package_repository():
+    """Decision 224: the release job says when it created a version, and only then packages.yml
+    starts the publishing of packages.facchini.eti.br, with an App that has Actions there and
+    nothing else."""
+    ci = _workflow("ci.yml")[0]["jobs"]
+    assert ci["release"]["outputs"]["created"] == "${{ steps.version.outputs.created }}"
+    step = next(step for step in ci["release"]["steps"] if step.get("id") == "version")
+    already, created = step["run"].split("exit 0", 1)
+    assert "created=" not in already, "a version already released tells nothing"
+    assert created.index("gh release create") < created.index('echo "created=true"')
+    job = ci["packages"]
+    assert job["needs"] == "release"
+    assert job["if"] == "needs.release.outputs.created == 'true'"
+    assert job["uses"] == "./.github/workflows/packages.yml"
+    assert list(job["secrets"]) == ["PACKAGES_APP_PRIVATE_KEY"]
+    data, on = _workflow("packages.yml")
+    assert set(on) == {"workflow_call", "workflow_dispatch"}
+    assert data["permissions"] == {} == job["permissions"], "the GITHUB_TOKEN does nothing"
+    app, send = data["jobs"]["publish"]["steps"]
+    assert re.fullmatch(r"actions/create-github-app-token@[0-9a-f]{40}", app["uses"])
+    assert app["with"]["owner"] == "facchini-miguel"
+    assert app["with"]["repositories"] == "packages.facchini.eti.br"
+    asked = {name: value for name, value in app["with"].items() if name.startswith("permission-")}
+    assert asked == {"permission-actions": "write"}, "it cannot change what is there"
+    assert "RELEASE_APP" not in str(data), "not the App of decision 220, which writes"
+    assert send["env"]["GH_TOKEN"] == "${{ steps." + app["id"] + ".outputs.token }}"
+    repository = "repos/facchini-miguel/packages.facchini.eti.br"
+    assert f"{repository}/actions/workflows/publish.yml/dispatches" in send["run"]
+
+
 def test_the_pull_request_is_the_apps_so_its_checks_start_by_themselves():
     """Decision 220: a pull request from github-actions[bot] waits for someone to approve its
     checks; one written with the App's token starts them like any other."""
