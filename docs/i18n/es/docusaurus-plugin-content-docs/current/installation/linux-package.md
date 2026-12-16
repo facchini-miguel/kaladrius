@@ -165,7 +165,7 @@ La carpeta y la cantidad de días son `KALADRIUS_BACKUP_DIR` y `KALADRIUS_BACKUP
 
 Haga una copia antes (`sudo kaladrius backup`) y después:
 
-- **Con el repositorio de paquetes** (agregado a mano o por el `.deb` o `.rpm` descargado): `sudo apt update && sudo apt upgrade`, `sudo dnf upgrade` o `sudo zypper update`, junto con el resto del sistema. Una versión nueva llega al repositorio dentro de una hora después de publicada.
+- **Con el repositorio de paquetes** (agregado a mano o por el `.deb` o `.rpm` descargado): `sudo apt update && sudo apt upgrade`, `sudo dnf upgrade` o `sudo zypper update`, junto con el resto del sistema. Una versión nueva llega al repositorio pocos minutos después de publicada.
 - **En Arch Linux y CachyOS, o sin el repositorio:** descargue el paquete de la versión nueva e instálelo de la misma forma (`sudo apt install ./kaladrius_….deb`, `sudo dnf install ./kaladrius-….rpm` o `sudo pacman -U ./kaladrius-….pkg.tar.zst`).
 
 El sistema se reinicia en la versión nueva; las migraciones de la base se ejecutan solas.

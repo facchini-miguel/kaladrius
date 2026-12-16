@@ -165,7 +165,7 @@ The folder and the number of days are `KALADRIUS_BACKUP_DIR` and `KALADRIUS_BACK
 
 Make a backup before (`sudo kaladrius backup`), then:
 
-- **With the package repository** (added by hand or by the downloaded `.deb` or `.rpm`): `sudo apt update && sudo apt upgrade`, `sudo dnf upgrade` or `sudo zypper update`, like the rest of the system. A new version reaches the repository within an hour of its release.
+- **With the package repository** (added by hand or by the downloaded `.deb` or `.rpm`): `sudo apt update && sudo apt upgrade`, `sudo dnf upgrade` or `sudo zypper update`, like the rest of the system. A new version reaches the repository a few minutes after its release.
 - **On Arch Linux and CachyOS, or without the repository:** download the package of the new version and install it the same way (`sudo apt install ./kaladrius_….deb`, `sudo dnf install ./kaladrius-….rpm` or `sudo pacman -U ./kaladrius-….pkg.tar.zst`).
 
 The system restarts on the new version; database migrations run by themselves.

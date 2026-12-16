@@ -3,16 +3,16 @@
 # own schedule, which GitHub runs only a few times a day. ci.yml calls it after it creates a release;
 # by hand (Actions, Run workflow) it asks again, and nothing is published there when nothing is new.
 #
-# The token is the GitHub App's of decision 220, for that repository only and only to send this event
-# (GitHub asks Contents: write for it). The App must be installed on that repository too. The
-# packages are signed there, with a key this repository never sees, and its server refuses what that
-# key did not sign.
+# It starts that repository's publish.yml with a GitHub App made only for this: installed only there,
+# with Actions (read and write) and nothing else, so it cannot change a file, a branch or a package.
+# Its client ID is the PACKAGES_APP_CLIENT_ID variable and its private key the PACKAGES_APP_PRIVATE_KEY
+# secret. The packages are checked and signed there, with a key this repository never sees.
 name: Package repository
 
 on:
   workflow_call:
     secrets:
-      RELEASE_APP_PRIVATE_KEY:
+      PACKAGES_APP_PRIVATE_KEY:
         required: true
   workflow_dispatch:
 
@@ -27,12 +27,14 @@ jobs:
         id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.PACKAGES_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PACKAGES_APP_PRIVATE_KEY }}
           owner: facchini-miguel
           repositories: packages.facchini.eti.br
-          permission-contents: write
+          permission-actions: write
       - name: The packages of the new version, now
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: gh api repos/facchini-miguel/packages.facchini.eti.br/dispatches -f event_type=release
+        run: |
+          gh api repos/facchini-miguel/packages.facchini.eti.br/actions/workflows/publish.yml/dispatches \
+            -f ref=main -f 'inputs[only-new]=true'

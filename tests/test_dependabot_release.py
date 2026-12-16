@@ -297,7 +297,7 @@ def _workflow(name):
 
 def test_a_new_release_tells_the_package_repository():
     """Decision 224: the release job says when it created a version, and only then packages.yml
-    asks packages.facchini.eti.br to publish, with a token for that repository only."""
+    starts the publishing of packages.facchini.eti.br, with an App that can only start workflows."""
     ci = _workflow("ci.yml")[0]["jobs"]
     assert ci["release"]["outputs"]["created"] == "${{ steps.version.outputs.created }}"
     step = next(step for step in ci["release"]["steps"] if step.get("id") == "version")
@@ -308,7 +308,7 @@ def test_a_new_release_tells_the_package_repository():
     assert job["needs"] == "release"
     assert job["if"] == "needs.release.outputs.created == 'true'"
     assert job["uses"] == "./.github/workflows/packages.yml"
-    assert list(job["secrets"]) == ["RELEASE_APP_PRIVATE_KEY"]
+    assert list(job["secrets"]) == ["PACKAGES_APP_PRIVATE_KEY"]
     data, on = _workflow("packages.yml")
     assert set(on) == {"workflow_call", "workflow_dispatch"}
     assert data["permissions"] == {} == job["permissions"], "the GITHUB_TOKEN does nothing"
@@ -316,10 +316,12 @@ def test_a_new_release_tells_the_package_repository():
     assert re.fullmatch(r"actions/create-github-app-token@[0-9a-f]{40}", app["uses"])
     assert app["with"]["owner"] == "facchini-miguel"
     assert app["with"]["repositories"] == "packages.facchini.eti.br"
-    asked = {name for name in app["with"] if name.startswith("permission-")}
-    assert asked == {"permission-contents"}
+    asked = {name: value for name, value in app["with"].items() if name.startswith("permission-")}
+    assert asked == {"permission-actions": "write"}, "it cannot change what is there"
+    assert "RELEASE_APP" not in str(data), "not the App of decision 220, which writes"
     assert send["env"]["GH_TOKEN"] == "${{ steps." + app["id"] + ".outputs.token }}"
-    assert "repos/facchini-miguel/packages.facchini.eti.br/dispatches" in send["run"]
+    repository = "repos/facchini-miguel/packages.facchini.eti.br"
+    assert f"{repository}/actions/workflows/publish.yml/dispatches" in send["run"]
 
 
 def test_the_pull_request_is_the_apps_so_its_checks_start_by_themselves():
