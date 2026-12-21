@@ -3,7 +3,7 @@
 # deploy/lock.sh (CI fails while the lock does not match).
 Django==6.1.4
 django-ninja==1.8.0
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
 argon2-cffi==25.1.0
 gunicorn==27.0.1
 whitenoise==6.12.0
@@ -11,7 +11,7 @@ PyYAML==6.0.4
 django-axes==9.1.0
 Faker==40.69.0
 Markdown==3.11.4
-pyotp==2.12.4
+pyotp==2.12.5
 segno==1.6.6
 python-stdnum==2.2
 # Time zones of the clinics' countries (zoneinfo): pinned, since Faker 40 no longer brings
