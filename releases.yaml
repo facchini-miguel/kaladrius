@@ -4,6 +4,26 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.17
+  date: 2026-12-21
+  title:
+    pt-br: Bibliotecas atualizadas
+    en: Libraries updated
+    es: Bibliotecas actualizadas
+  items:
+    - kind: improvement
+      module: System
+      audience: [staff]
+      source: dependabot
+      pr: 154
+      text:
+        pt-br: >
+          Bibliotecas do sistema atualizadas. Nada muda para quem usa o sistema.
+        en: >
+          System libraries updated. Nothing changes for users.
+        es: >
+          Bibliotecas del sistema actualizadas. Nada cambia para quien usa el sistema.
+
 - version: 0.72.16
   date: 2026-12-16
   title:
