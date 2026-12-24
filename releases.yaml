@@ -4,6 +4,29 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.18
+  date: 2026-12-23
+  title:
+    pt-br: Bibliotecas atualizadas
+    en: Libraries updated
+    es: Bibliotecas actualizadas
+  items:
+    - kind: security
+      module: Documentation
+      audience: [staff]
+      source: dependabot
+      pr: 156
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: postcss-selector-parser 7.1.7 → 7.2.1. O
+          conteúdo não muda.
+        en: >
+          Documentation site libraries updated: postcss-selector-parser 7.1.7 → 7.2.1. Its content
+          does not change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: postcss-selector-parser 7.1.7 →
+          7.2.1. El contenido no cambia.
+
 - version: 0.72.17
   date: 2026-12-21
   title:
