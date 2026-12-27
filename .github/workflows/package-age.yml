@@ -1,0 +1,26 @@
+# The 7-day cooldown of the packages a pull request brings (decision 225): every npm and Python
+# package it adds or changes in the lock files, also the ones that come along with an update,
+# must have been published at least 7 days ago. The check fails with the date the pull request
+# is good to merge; after it, "Re-run failed jobs". The "skip-cooldown" label (an urgent fix the
+# owner decided) turns the failure into a warning.
+#
+# The check is the owner's shared workflow, the copy for the public repositories, pinned to a
+# commit, like image-age (decision 216).
+name: Package age
+
+on:
+  pull_request:
+    # labeled/unlabeled: the skip-cooldown label runs the check again.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  package-age:
+    uses: facchini-miguel/facchini.eti.br/.github/workflows/reusable-package-age.yml@951a43e8b240ba8fd40a1be7361340d3971f5866
+    with:
+      sources: |
+        npm docs/package-lock.json
+        pip requirements*.txt
+        pip deploy/pip-tools.txt

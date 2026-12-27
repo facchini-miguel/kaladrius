@@ -119,6 +119,27 @@ def test_image_age_reads_every_file_with_an_image():
         )
 
 
+def test_package_age_reads_every_lock_file():
+    """Decision 225: the package-age check (the owner's shared workflow pinned to a commit) reads
+    every lock file, so a package added in a new one does not skip the 7-day cooldown."""
+    workflow = ROOT_DIR / ".github" / "workflows" / "package-age.yml"
+    if not workflow.exists():  # inside the image, which leaves .github out
+        pytest.skip(".github is not in the image")
+    text = workflow.read_text()
+    shared = r"facchini-miguel/facchini\.eti\.br/\.github/workflows/reusable-package-age\.yml"
+    assert re.search(rf"uses: {shared}@[0-9a-f]{{40}}\n", text), "the shared check, at a commit"
+    inputs = yaml.safe_load(text)["jobs"]["package-age"]["with"]
+    sources = [line.split() for line in inputs["sources"].splitlines() if line.strip()]
+    locks = [("npm", file) for file in _files("package-lock.json")]
+    locks += [("pip", file) for file in _files("requirements*.txt", "pip-tools.txt")]
+    assert len(locks) >= 4
+    for kind, path in locks:
+        file = path.relative_to(ROOT_DIR).as_posix()
+        assert any(k == kind and fnmatch(file, glob) for k, glob in sources), (
+            f"{file} is not in package-age.yml's sources"
+        )
+
+
 def test_scripts_and_ci_use_no_loose_tag():
     """The scripts and workflows that start a base image (the restore tests, the lock
     generator, CI's PostgreSQL) read it, digest included, from the Dockerfile or the production
