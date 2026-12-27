@@ -6,6 +6,8 @@
 # Every block has a 7-day cooldown (decision 143): a version update only proposes a release
 # published at least 7 days ago, because a compromised package is usually pulled within hours
 # or days. Security updates ignore the cooldown and still come right away.
+# The package-age check (decision 225) holds what is younger, also the packages that come along:
+# a security update inside the 7 days needs the "skip-cooldown" label to merge.
 version: 2
 updates:
   - package-ecosystem: pip
