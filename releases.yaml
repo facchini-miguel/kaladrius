@@ -4,6 +4,27 @@
 # The newest entry always goes at the top.
 # Texts are shown to users: "title" and "text" have one text per language (pt-br, en, es).
 
+- version: 0.72.23
+  date: 2027-01-02
+  title:
+    pt-br: Bibliotecas atualizadas
+    en: Libraries updated
+    es: Bibliotecas actualizadas
+  items:
+    - kind: security
+      module: Documentation
+      audience: [staff]
+      source: dependabot
+      pr: 171
+      text:
+        pt-br: >
+          Bibliotecas do site de documentação atualizadas: ws 8.23.1 → 8.23.4. O conteúdo não muda.
+        en: >
+          Documentation site libraries updated: ws 8.23.1 → 8.23.4. Its content does not change.
+        es: >
+          Bibliotecas del sitio de documentación actualizadas: ws 8.23.1 → 8.23.4. El contenido no
+          cambia.
+
 - version: 0.72.22
   date: 2027-01-01
   title:
